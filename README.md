@@ -50,6 +50,44 @@ Para ejecutarlos:
 bash tests/run_tests.sh
 ```
 
+## Setup WebAssembly
+
+Se usara Emscripten mediante `emsdk`, instalado localmente dentro del proyecto
+en `tools/emsdk/`.
+
+Para instalar `emsdk`:
+
+```bash
+bash scripts/setup_emscripten.sh
+```
+
+Para activar Emscripten solo en la terminal actual:
+
+```bash
+source tools/emsdk/emsdk_env.sh
+```
+
+Para verificar la instalacion:
+
+```bash
+emcc --version
+```
+
+Para compilar el solver C a WebAssembly:
+
+```bash
+bash scripts/build_wasm.sh
+```
+
+Ese comando genera `wasm/sudoku.js` y `wasm/sudoku.wasm`.
+
+Para limpiar la instalacion local:
+
+```bash
+rm -rf tools/emsdk
+rm -f wasm/sudoku.js wasm/sudoku.wasm
+```
+
 ## Fuente del algoritmo
 
 Se usara como base un solver simple en C con backtracking:
