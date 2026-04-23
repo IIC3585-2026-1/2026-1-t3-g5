@@ -35,27 +35,41 @@ run_ok_test() { #Funcion que ejecuta un test donde se espera que el programa ter
     fi
 }
 
-run_error_test() { #Funcion que ejecuta un test donde se espera que falle
-    #Argumentos que se esperan
+run_file_input_test() { #Funcion que ejecuta un test usando la ruta de un archivo como argumento
     local name="$1"
     local input="$2"
-    local expected_error="$3"
+    local expected="$3"
 
-    #Se ejecuta el solver con una entrada invalida
-    if "$BIN" < "$input" > "$OUT" 2> "$ERR"; then
-        #Si no falla, el test falla porque se esperaba un error
+    if "$BIN" "$input" > "$OUT" 2> "$ERR"; then
+        if diff -u "$expected" "$OUT"; then
+            echo "PASS: $name"
+        else
+            echo "FAIL: $name - salida distinta"
+            failures=$((failures + 1))
+        fi
+    else
+        echo "FAIL: $name - el programa termino con error"
+        cat "$ERR"
+        failures=$((failures + 1))
+    fi
+}
+
+run_missing_file_test() { #Funcion que ejecuta un test donde se espera que falle al abrir el archivo
+    local name="$1"
+    local input="$2"
+    local expected_message="$3"
+
+    if "$BIN" "$input" > "$OUT" 2> "$ERR"; then
         echo "FAIL: $name - se esperaba error"
         failures=$((failures + 1))
         return
     fi
 
-    #Se revisa que el error entregado sea el esperado
-    if grep -Fq "$expected_error" "$ERR"; then
+    if grep -Fq "$expected_message" "$OUT"; then
         echo "PASS: $name"
     else
-        #Si el mensaje de error no coincide, se muestra el error real
-        echo "FAIL: $name - mensaje de error distinto"
-        cat "$ERR"
+        echo "FAIL: $name - mensaje distinto"
+        cat "$OUT"
         failures=$((failures + 1))
     fi
 }
@@ -72,17 +86,17 @@ run_ok_test \
     "$ROOT_DIR/tests/fixtures/example_input.txt" \
     "$ROOT_DIR/tests/fixtures/example_output.txt"
 
-#Test con entrada invalida, porque tiene un numero fuera del rango 0 a 9
-run_error_test \
-    "rechaza numeros fuera de rango" \
-    "$ROOT_DIR/tests/fixtures/invalid_input.txt" \
-    "Error: se esperaban 81 numeros entre 0 y 9."
+#Test con el mismo sudoku, pero usando el archivo como argumento, tal como soporta la fuente original
+run_file_input_test \
+    "lee sudoku desde archivo" \
+    "$ROOT_DIR/tests/fixtures/example_input.txt" \
+    "$ROOT_DIR/tests/fixtures/example_output.txt"
 
-#Test con un sudoku invalido desde el inicio, porque tiene numeros repetidos
-run_error_test \
-    "rechaza conflictos iniciales" \
-    "$ROOT_DIR/tests/fixtures/conflict_input.txt" \
-    "Error: el sudoku inicial tiene numeros repetidos."
+#Test con archivo inexistente, para validar el unico manejo de error explicito de la fuente
+run_missing_file_test \
+    "reporta archivo inexistente" \
+    "$ROOT_DIR/tests/fixtures/no_existe.txt" \
+    "Couldn't open sudoku file for reading!"
 
 #Si no hubo fallos, todos los tests pasaron
 if [ "$failures" -eq 0 ]; then
