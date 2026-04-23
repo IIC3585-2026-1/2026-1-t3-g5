@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f4f6f8;
+  min-height: 100vh;
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: #b6dbfb;
+}
+
+.card {
+  background: white;
+  width: 100%;
+  max-width: 560px;
+  padding: 32px;
+  border-radius: 20px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 2rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(9, 48px);
+  gap: 2px;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.cell {
+  width: 48px;
+  height: 48px;
+  text-align: center;
+  font-size: 1.2rem;
+  border: 1px solid #d9d9d9;
+  outline: none;
+}
+
+.cell:focus {
+  border-color: #6c95ee;
+  background: #dce8ff;
+}
+
+.cell:active {
+  background: #dce8ff;
+}
+
+.cell.fixed {
+  background: #f1f1f1;
+}
+
+.border-right {
+  border-right: 3px solid #333;
+}
+
+.border-bottom {
+  border-bottom: 3px solid #333;
+}
+
+.number-pad {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 25px;
+}
+
+.number-btn {
+  width: 100%;
+  height: 45px;
+  border: none;
+  border-radius: 10px;
+  background: #eef2f7;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.number-btn:hover {
+  background: #dce6f7;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+button {
+  border: none;
+  padding: 12px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #e8e8e8;
+  font-weight: bold;
+}
+
+button:hover {
+  opacity: 0.92;
+}
+
+button.primary {
+  background: #2563eb;
+  color: white;
+}
+
+.message {
+  text-align: center;
+  margin-top: 18px;
+  color: #444;
+  min-height: 24px;
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(9, 38px);
+  }
+
+  .cell {
+    width: 38px;
+    height: 38px;
+    font-size: 1rem;
+  }
+}
