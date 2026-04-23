@@ -1,191 +1,182 @@
+/*
+ * sudokuSolver.c
+ * 
+ * A simple backtracking sudoku solver.  Accepts input with cells
+ * separated by spaces and rows separated by newlines.  If no input
+ * file is specified as the first argument, the file is accepted
+ * from stdin.
+ *
+ * Copyright (c) Mitchell Johnson (ehntoo@gmail.com), 2012
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to
+ * deal in the Software without restriction, including without limitation the
+ * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+ * sell copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+ * IN THE SOFTWARE.
+ */
+
 #include <stdio.h>
 
-#define SIZE 9 // Tamaño del tablero
-#define BOX_SIZE 3 // Tamaño de cada subgrilla de 3x3
+int solveSudoku(int puzzle[][9]);
+int findAnUnassignedSpot(int puzzle[][9], int row, int column );
+int isValid(int number, int puzzle[][9], int row, int column);
+int sudokuHelper(int puzzle[][9], int row, int column);
+void printSudoku(int puzzle[][9]);
 
-// Función que revisa si se puede colocar value en una posición (i, j)
-static int is_valid_move(int board[SIZE][SIZE], int row, int col, int value)
-{   
-    // Se calcula donde empieza la subgrilla 3x3 correspondiente
-    int box_row = row - row % BOX_SIZE;
-    int box_col = col - col % BOX_SIZE;
+int main(int argc, char** argv) {
+    int puzzle[9][9];
+    char* fileName;
+    FILE* sudokuFile;
+    int i = 0;
 
-    // Se revisa la fila y la columna, y el numero ya aparece en la misma fila o columna no se puede colocar
-    for (int i = 0; i < SIZE; i++) {
-        if (board[row][i] == value || board[i][col] == value) {
-            return 0;
-        }
+    /* Should we read from stdin or a file? */
+    if (argc > 1) {
+        fileName = argv[1];
+        sudokuFile = fopen(fileName, "r");
+    } else {
+        sudokuFile = stdin;
     }
 
-    // Se sobrevive a lo anterior, se revisa la subgrilla de 3x3. Si el número ya aparece dentro del
-    // Bloque 3x3 también es invalido
-    for (int r = 0; r < BOX_SIZE; r++) {
-        for (int c = 0; c < BOX_SIZE; c++) {
-            if (board[box_row + r][box_col + c] == value) {
-                return 0;
+    if (sudokuFile == NULL) {
+        puts("Couldn't open sudoku file for reading!");
+        return 1;
+    }
+
+    /* Grab the sudoku data from the file (not very robust) */
+    for ( i=0; i<9; i++) {
+        fscanf(sudokuFile, "%d %d %d %d %d %d %d %d %d", &puzzle[i][0],
+            &puzzle[i][1], &puzzle[i][2], &puzzle[i][3], &puzzle[i][4],
+            &puzzle[i][5], &puzzle[i][6], &puzzle[i][7], &puzzle[i][8]);
+    }
+
+    /* Print out the original puzzle, then start solving. */
+    puts("Original Puzzle:");
+
+    printSudoku(puzzle);
+
+    puts("Solving...");
+    puts("");
+
+    /* If successful, print the solution */
+    if (solveSudoku(puzzle)) {
+        puts("Sudoku Solved!");
+        printSudoku(puzzle);
+    } else {
+        puts("Illegal sudoku (or a broken algorithm [not likely])");
+    }
+    
+    return 0;
+}
+
+/*
+ * A helper function to call sudokuHelper recursively
+ */
+int solveSudoku(int puzzle[][9]) {
+    return sudokuHelper(puzzle, 0, 0);
+}
+
+/*
+ * A recursive function that does all the gruntwork in solving
+ * the puzzle.
+ */
+int sudokuHelper(int puzzle[][9], int row, int column) {
+    int nextNumber = 1;
+    /*
+     * Have we advanced past the puzzle?  If so, hooray, all
+     * previous cells have valid contents!  We're done!
+     */
+    if (9 == row) {
+        return 1;
+    }
+
+    /*
+     * Is this element already set?  If so, we don't want to 
+     * change it.
+     */
+    if (puzzle[row][column]) {
+        if (column == 8) {
+            if (sudokuHelper(puzzle, row+1, 0)) return 1;
+        } else {
+            if (sudokuHelper(puzzle, row, column+1)) return 1;
+        }
+        return 0;
+    }
+
+    /*
+     * Iterate through the possible numbers for this empty cell
+     * and recurse for every valid one, to test if it's part
+     * of the valid solution.
+     */
+    for (; nextNumber<10; nextNumber++) {
+        if(isValid(nextNumber, puzzle, row, column)) {
+            puzzle[row][column] = nextNumber;
+            if (column == 8) {
+                if (sudokuHelper(puzzle, row+1, 0)) return 1;
+            } else {
+                if (sudokuHelper(puzzle, row, column+1)) return 1;
             }
+            puzzle[row][column] = 0;
         }
     }
+    return 0;
+}
 
-    // Sobrevivimos a todo lo anterior, movimiento válido
+/*
+ * Checks to see if a particular value is presently valid in a
+ * given position.
+ */
+int isValid(int number, int puzzle[][9], int row, int column) {
+    int i=0;
+    int modRow = 3*(row/3);
+    int modCol = 3*(column/3);
+    int row1 = (row+2)%3;
+    int row2 = (row+4)%3;
+    int col1 = (column+2)%3;
+    int col2 = (column+4)%3;
+
+    /* Check for the value in the given row and column */
+    for (i=0; i<9; i++) {
+        if (puzzle[i][column] == number) return 0;
+        if (puzzle[row][i] == number) return 0;
+    }
+    
+    /* Check the remaining four spaces in this sector */
+    if(puzzle[row1+modRow][col1+modCol] == number) return 0;
+    if(puzzle[row2+modRow][col1+modCol] == number) return 0;
+    if(puzzle[row1+modRow][col2+modCol] == number) return 0;
+    if(puzzle[row2+modRow][col2+modCol] == number) return 0;
     return 1;
 }
 
-// Función que busca la primera casilla vacía del tablero
-static int find_empty_cell(int board[SIZE][SIZE], int *row, int *col)
-{   
-    // Cuando se encuentra un 0, se guarda la posición en las variabes row y column y se detiene la revisión
-    for (int r = 0; r < SIZE; r++) {
-        for (int c = 0; c < SIZE; c++) {
-            if (board[r][c] == 0) {
-                *row = r;
-                *col = c;
-                return 1;
+/*
+ * Convenience function to print out the puzzle.
+ */
+void printSudoku(int puzzle[][9]) {
+    int i=0, j=0;
+    for (i=0; i<9; i++) {
+        for (j=0; j<9; j++) {
+            if (2 == j || 5 == j) {
+                printf("%d | ", puzzle[i][j]);
+            } else if (8 == j) {
+                printf("%d\n", puzzle[i][j]);
+            } else {
+                printf("%d ", puzzle[i][j]);
             }
         }
-    }
-
-    return 0;
-}
-
-// Función principal del algoritmo
-int solve_sudoku(int board[SIZE][SIZE])
-{
-    int row = 0;
-    int col = 0;
-
-    // Primero se busca una casilla vacía, si no hay casillas vacías, el Sudoku está resuelto.
-    if (!find_empty_cell(board, &row, &col)) {
-        return 1;
-    }
-
-    // No caímos en lo anterior, hay que intentar solucionar el sudoku, probamos valores del 1 al 9
-    for (int value = 1; value <= SIZE; value++) {
-        // Si colocar ese numero es válido en la casilla lo colocamos.
-        // Luego llamamos recursivamente a la función principal para solucionar el sudoku, usando backtracking
-        if (is_valid_move(board, row, col, value)) {
-            board[row][col] = value;
-
-            if (solve_sudoku(board)) {
-                return 1;
-            }
-
-            // Si no funciona la resolución se hace backtracking de este intento y se vuelve a colocar en 0
-            board[row][col] = 0;
+        if (2 == i || 5 == i) {
+            puts("------+-------+------");
         }
     }
-
-    return 0;
-}
-
-// Función que revisa si el Sudoku de entrada viene incorrecto, por ejemplo 5 5 0 0... lo cual la es inválido desde la base
-static int has_initial_conflict(int board[SIZE][SIZE])
-{
-    // Se revisan todas las filas y todas las columnas
-    for (int row = 0; row < SIZE; row++) {
-        for (int col = 0; col < SIZE; col++) {
-            // Se recupera el valor de esa posición
-            int value = board[row][col];
-
-            // Si el valor es 0, se ignora
-            if (value == 0) {
-                continue;
-            }
-
-            // Para validar el numero, temporalmente se borra el valor
-            board[row][col] = 0;
-
-            // Si el valor no es válido, significa que había otro numero igual en la fila. Si hay conflicto se retorna 1 y se restaura el valor original
-            if (!is_valid_move(board, row, col, value)) {
-                board[row][col] = value;
-                return 1;
-            }
-
-            // No hay conflicto, solamente se restaura el valor original.
-            board[row][col] = value;
-        }
-    }
-
-    return 0;
-}
-
-// Función que lee el sudoku desde la entrada anterior
-static int read_board(int board[SIZE][SIZE])
-{   
-    // Se revisan todas las posiciones (i, j)
-    for (int row = 0; row < SIZE; row++) {
-        for (int col = 0; col < SIZE; col++) {
-            // Se esperan 81 números, si falta algún numero se retorna 0
-            if (scanf("%d", &board[row][col]) != 1) {
-                return 0;
-            }
-
-            // Además, si el valor no está en el rango [0, 9] también se retorna 0
-            if (board[row][col] < 0 || board[row][col] > 9) {
-                return 0;
-            }
-        }
-    }
-
-    return 1;
-}
-
-// Función que simplemente hace print de un separador para el sudoku
-static void print_separator(void)
-{
-    printf("+-------+-------+-------+\n");
-}
-
-// Función que imprime un board del sudoku
-static void print_board(int board[SIZE][SIZE])
-{
-    // Primero se llama a la función que imprime el board
-    print_separator();
-
-    // Se recorren las filas y se printea |
-    for (int row = 0; row < SIZE; row++) {
-        printf("|");
-        // Se recorren las columnas y se imprime el valor de ese (i, j)
-        for (int col = 0; col < SIZE; col++) {
-            printf(" %d", board[row][col]);
-
-            // Si ya estamos en el límite de las columnas, se imprime |
-            if ((col + 1) % BOX_SIZE == 0) {
-                printf(" |");
-            }
-        }
-        printf("\n");
-
-        if ((row + 1) % BOX_SIZE == 0) {
-            print_separator();
-        }
-    }
-}
-
-// Función main que coordina todo el programa.
-int main(void)
-{   
-    // Board
-    int board[SIZE][SIZE];
-
-    // Verificaciones de integridad del sudoku
-
-    if (!read_board(board)) {
-        fprintf(stderr, "Error: se esperaban 81 numeros entre 0 y 9.\n");
-        return 1;
-    }
-
-    if (has_initial_conflict(board)) {
-        fprintf(stderr, "Error: el sudoku inicial tiene numeros repetidos.\n");
-        return 1;
-    }
-
-    if (!solve_sudoku(board)) {
-        fprintf(stderr, "Error: el sudoku no tiene solucion.\n");
-        return 1;
-    }
-
-    // Se printea el board
-    print_board(board);
-    return 0;
 }

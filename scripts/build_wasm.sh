@@ -22,10 +22,11 @@ fi
 #Se crea la carpeta wasm si no existe
 mkdir -p "$OUT_DIR"
 
-#Se compila el solver C a JavaScript + WebAssembly usando Emscripten
+#Se compila el solver original directamente a JavaScript + WebAssembly
 emcc "$ROOT_DIR/src/sudoku.c" \
     -O2 \
-    -s EXIT_RUNTIME=1 \
+    -s EXPORTED_RUNTIME_METHODS='["callMain","FS"]' \
+    -s NO_EXIT_RUNTIME=1 \
     -o "$OUT_DIR/sudoku.js"
 
 #Mensaje final con los archivos generados
