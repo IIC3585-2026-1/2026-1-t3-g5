@@ -1,0 +1,10 @@
+#Instalacion local de Emscripten SDK
+tools/emsdk/
+
+#Binarios locales
+*.o
+*.out
+*.exe
+
+#Archivos locales del entorno
+.DS_Store
