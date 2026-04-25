@@ -21,6 +21,28 @@
         </section>
     </main>
 
+    <script> // Sector con código js para cargar el archivo ejecutable ya generado.
+        window.sudokuOutputLines = []; // Array para guardar todo lo que el programa C imprime
+        window.sudokuRuntimeReady = false; // Variable para saber si el módulo WebAssembly ya terminó de cargar
+
+        var Module = { // Objeto que Emscripten usa como config.
+            noInitialRun: true, // Evita que el programa C se ejecute automáticamente antes de cargar la página
+            locateFile: function(path) { 
+                return path.endsWith(".wasm") ? "../wasm/" + path : path;
+            }, // Se le dice a sudoku.js donde encontrar sudoku.wasm
+            print: function(text) { // Capturar la salida del programa C cada vez que el solver imrpime una línea, se guarda en la lista
+                window.sudokuOutputLines.push(text);
+            },
+            printErr: function(text) { // Errores del módulo a la consola del navegador
+                console.error(text);
+            },
+            onRuntimeInitialized: function() { // Función que se ejecuta con WebAssembly listo, cambia la bandera a true y avisa al front con un evento
+                window.sudokuRuntimeReady = true;
+                window.dispatchEvent(new Event("sudoku-wasm-ready"));
+            }
+        };
+    </script>
+    <script src="../wasm/sudoku.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
